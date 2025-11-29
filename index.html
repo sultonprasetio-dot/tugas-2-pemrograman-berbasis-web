@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Pemesanan Bahan Ajar UT</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Font Awesome untuk ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="container bg-white shadow-lg rounded-xl p-8 max-w-xl w-full text-center">
+        <h1 class="text-3xl font-bold text-indigo-700 mb-4">Sistem Bahan Ajar UT (Vue.js)</h1>
+        <p class="text-gray-600 mb-8">Selamat datang di sistem manajemen stok dan pelacakan pengiriman Bahan Ajar Universitas Terbuka.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <a href="stok.html" class="menu-card bg-indigo-500 hover:bg-indigo-600 transition duration-300 transform hover:scale-105 p-6 rounded-lg text-white shadow-lg">
+                <i class="fas fa-boxes fa-3x mb-3"></i>
+                <h2 class="text-xl font-semibold">1. Stok Bahan Ajar</h2>
+                <p class="text-sm opacity-90">Lihat, filter, dan kelola inventaris buku di seluruh UPBJJ.</p>
+            </a>
+
+            <a href="tracking.html" class="menu-card bg-green-500 hover:bg-green-600 transition duration-300 transform hover:scale-105 p-6 rounded-lg text-white shadow-lg">
+                <i class="fas fa-shipping-fast fa-3x mb-3"></i>
+                <h2 class="text-xl font-semibold">2. Tracking Delivery Order</h2>
+                <p class="text-sm opacity-90">Lacak status pengiriman Delivery Order (DO) Bahan Ajar.</p>
+            </a>
+        </div>
+        
+        <footer class="mt-8 text-sm text-gray-500">
+            <p>Tugas Praktik 2: Pengembangan Aplikasi Web dengan Vue.js</p>
+        </footer>
+    </div>
+
+    <!-- Script Tailwind CSS untuk styling cepat -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</body>
+</html>

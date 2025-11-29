@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stok Bahan Ajar UT</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Font Awesome untuk ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <script src="dataBahanAjar.js"></script>
+</head>
+<body class="bg-gray-100 p-4">
+    <div id="stok-app" class="container bg-white shadow-xl rounded-xl p-6 md:p-10 my-8">
+
+        <header class="mb-8 border-b pb-4">
+            <a href="index.html" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium mb-2 inline-block">
+                <i class="fas fa-arrow-left mr-2"></i>Kembali ke Beranda
+            </a>
+            <h1 class="text-3xl font-extrabold text-indigo-700">Stok Bahan Ajar Seluruh UPBJJ</h1>
+            <p class="text-gray-500">Total: {{ filteredStok.length }} item ditampilkan dari {{ dataStok.length }}</p>
+        </header>
+
+        <!-- FITUR TAMBAH DATA BARU -->
+        <div class="mb-8 p-4 bg-indigo-50 border border-indigo-200 rounded-lg">
+            <h2 class="text-xl font-semibold text-indigo-700 mb-4 cursor-pointer" @click="showAddForm = !showAddForm">
+                <i :class="showAddForm ? 'fas fa-chevron-down' : 'fas fa-chevron-right'" class="mr-2"></i>
+                Tambah Bahan Ajar Baru
+            </h2>
+            <form v-if="showAddForm" @submit.prevent="tambahStokBaru" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input v-model="formStokBaru.kode" type="text" placeholder="Kode MK (Contoh: EKMA4116)" class="p-2 border rounded" required>
+                <input v-model="formStokBaru.judul" type="text" placeholder="Nama Mata Kuliah" class="p-2 border rounded" required>
+                
+                <select v-model="formStokBaru.kategori" class="p-2 border rounded" required>
+                    <option value="" disabled>Pilih Kategori MK</option>
+                    <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                </select>
+                
+                <select v-model="formStokBaru.upbjj" class="p-2 border rounded" required>
+                    <option value="" disabled>Pilih UT-Daerah (UPBJJ)</option>
+                    <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                </select>
+
+                <input v-model.number="formStokBaru.qty" type="number" placeholder="Jumlah Stok (Qty)" class="p-2 border rounded" required min="0">
+                <input v-model.number="formStokBaru.safety" type="number" placeholder="Stok Safety" class="p-2 border rounded" required min="0">
+                <input v-model.number="formStokBaru.harga" type="number" placeholder="Harga Satuan (IDR)" class="p-2 border rounded" required min="0">
+                <input v-model="formStokBaru.lokasiRak" type="text" placeholder="Lokasi Rak (Cth: R1-A3)" class="p-2 border rounded">
+                <input v-model="formStokBaru.catatanHTML" type="text" placeholder="Catatan (HTML diperbolehkan)" class="p-2 border rounded col-span-1 md:col-span-3">
+
+                <button type="submit" class="col-span-1 md:col-span-3 bg-indigo-600 text-white p-2 rounded hover:bg-indigo-700 transition">
+                    <i class="fas fa-plus-circle mr-2"></i>Tambahkan Data Stok
+                </button>
+            </form>
+            <p v-if="pesanValidasi" class="mt-3 text-red-500 font-semibold">{{ pesanValidasi }}</p>
+        </div>
+
+        <!-- FITUR FILTER DAN SORT -->
+        <div class="mb-8 p-4 bg-gray-50 border rounded-lg">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4"><i class="fas fa-filter mr-2"></i>Filter Data Stok</h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Filter UT-Daerah -->
+                <select v-model="filters.upbjj" class="p-2 border rounded">
+                    <option value="">Semua UT-Daerah</option>
+                    <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                </select>
+                
+                <!-- Filter Kategori (Dependent Option) -->
+                <select v-model="filters.kategori" class="p-2 border rounded" :disabled="!filters.upbjj">
+                    <option value="">Semua Kategori MK</option>
+                    <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                </select>
+
+                <!-- Filter Stok Re-Order (qty < safety atau qty = 0) -->
+                <div class="flex items-center p-2 border rounded bg-white">
+                    <input type="checkbox" id="reorderFilter" v-model="filters.reorder" class="h-4 w-4 text-orange-600 border-gray-300 rounded focus:ring-orange-500">
+                    <label for="reorderFilter" class="ml-2 text-sm font-medium text-gray-700">Perlu Re-Order (Menipis/Kosong)</label>
+                </div>
+
+                <!-- Sort Pilihan -->
+                <select v-model="sort.key" class="p-2 border rounded">
+                    <option value="judul">Urutkan Berdasarkan Judul (A-Z)</option>
+                    <option value="qty">Urutkan Berdasarkan Stok (Qty)</option>
+                    <option value="harga">Urutkan Berdasarkan Harga</option>
+                </select>
+            </div>
+            
+            <div class="mt-4 flex justify-between items-center">
+                <!-- Tombol Reset Filter -->
+                <button @click="resetFilters" class="text-sm text-gray-600 hover:text-gray-900 transition flex items-center">
+                    <i class="fas fa-redo mr-2"></i>Atur Ulang Filter
+                </button>
+                
+                <!-- Pilihan Arah Sorting -->
+                <div class="flex items-center space-x-3">
+                    <label class="text-sm font-medium text-gray-700">Arah Sort:</label>
+                    <button @click="sort.asc = true" :class="{'bg-indigo-500 text-white': sort.asc, 'bg-gray-200 text-gray-700': !sort.asc}" class="p-1 px-3 text-sm rounded-full transition hover:shadow-md">
+                        <i class="fas fa-arrow-up"></i> Naik (Asc)
+                    </button>
+                    <button @click="sort.asc = false" :class="{'bg-indigo-500 text-white': !sort.asc, 'bg-gray-200 text-gray-700': sort.asc}" class="p-1 px-3 text-sm rounded-full transition hover:shadow-md">
+                        <i class="fas fa-arrow-down"></i> Turun (Desc)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABEL DATA STOK BAHAN AJAR -->
+        <div class="overflow-x-auto rounded-lg shadow-lg">
+            <table class="min-w-full divide-y divide-gray-200 data-table">
+                <thead class="bg-teal-50">
+                    <tr>
+                        <th class="w-1/4">Kode/Nama Mata Kuliah</th>
+                        <th class="w-1/12">Kategori</th>
+                        <th class="w-1/12">UT-Daerah (UPBJJ)</th>
+                        <th class="w-1/12">Lokasi Rak</th>
+                        <th class="w-1/12 text-center">Qty</th>
+                        <th class="w-1/12 text-center">Safety</th>
+                        <th class="w-1/12 text-center">Status</th>
+                        <th class="w-1/4">Catatan</th>
+                        <th class="w-1/12 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <tr v-for="item in sortedStok" :key="item.kode + item.upbjj">
+                        <!-- Baris Tampil/Display -->
+                        <td v-if="editData.kode !== item.kode || editData.upbjj !== item.upbjj">
+                            <p class="font-semibold">{{ item.kode }}</p>
+                            <p class="text-sm text-gray-500">{{ item.judul }}</p>
+                        </td>
+                        <td v-if="editData.kode !== item.kode || editData.upbjj !== item.upbjj">{{ item.kategori }}</td>
+                        <td v-if="editData.kode !== item.kode || editData.upbjj !== item.upbjj">{{ item.upbjj }}</td>
+                        <td v-if="editData.kode !== item.kode || editData.upbjj !== item.upbjj">{{ item.lokasiRak }}</td>
+                        <td v-if="editData.kode !== item.kode || editData.upbjj !== item.upbjj" class="text-center">{{ item.qty }}</td>
+                        <td v-if="editData.kode !== item.kode || editData.upbjj !== item.upbjj" class="text-center">{{ item.safety }}</td>
+                        <td v-if="editData.kode !== item.kode || editData.upbjj !== item.upbjj" class="text-center">
+                            <span :class="getStatusClass(item.qty, item.safety)" v-html="getStatusIcon(item.qty, item.safety) + ' ' + getStatusText(item.qty, item.safety)"></span>
+                        </td>
+                        <td v-if="editData.kode !== item.kode || editData.upbjj !== item.upbjj" class="text-sm" v-html="item.catatanHTML"></td>
+                        <td v-if="editData.kode !== item.kode || editData.upbjj !== item.upbjj" class="text-center">
+                            <button @click="startEdit(item)" class="text-indigo-600 hover:text-indigo-900 p-1 rounded hover:bg-indigo-100 transition" title="Edit Data">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </td>
+
+                        <!-- Baris Edit -->
+                        <td v-if="editData.kode === item.kode && editData.upbjj === item.upbjj" colspan="8" class="p-3 bg-yellow-50 border-t-2 border-yellow-300">
+                            <h4 class="font-semibold text-yellow-800 mb-3">Mengedit Stok: {{ item.judul }} ({{ item.upbjj }})</h4>
+                            <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                                <div><label class="text-xs text-gray-500">Kategori</label><input v-model="editData.kategori" type="text" class="p-1 border rounded w-full text-sm"></div>
+                                <div><label class="text-xs text-gray-500">Lokasi Rak</label><input v-model="editData.lokasiRak" type="text" class="p-1 border rounded w-full text-sm"></div>
+                                <div><label class="text-xs text-gray-500">Qty Stok</label><input v-model.number="editData.qty" type="number" min="0" class="p-1 border rounded w-full text-sm"></div>
+                                <div><label class="text-xs text-gray-500">Safety Stok</label><input v-model.number="editData.safety" type="number" min="0" class="p-1 border rounded w-full text-sm"></div>
+                                <div><label class="text-xs text-gray-500">Harga</label><input v-model.number="editData.harga" type="number" min="0" class="p-1 border rounded w-full text-sm"></div>
+                                <div class="col-span-2 md:col-span-5"><label class="text-xs text-gray-500">Catatan (HTML)</label><input v-model="editData.catatanHTML" type="text" class="p-1 border rounded w-full text-sm"></div>
+                            </div>
+                        </td>
+                        <td v-if="editData.kode === item.kode && editData.upbjj === item.upbjj" class="text-center p-3 bg-yellow-50 border-t-2 border-yellow-300">
+                            <button @click="saveEdit" class="bg-green-500 text-white p-1 rounded hover:bg-green-600 transition block w-full mb-1 text-sm">
+                                <i class="fas fa-check"></i> Simpan
+                            </button>
+                            <button @click="cancelEdit" class="bg-red-500 text-white p-1 rounded hover:bg-red-600 transition block w-full text-sm">
+                                <i class="fas fa-times"></i> Batal
+                            </button>
+                        </td>
+                    </tr>
+                    <tr v-if="filteredStok.length === 0">
+                        <td colspan="9" class="text-center p-4 text-gray-500">Tidak ada data stok yang sesuai dengan kriteria filter.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- MODAL SEDERHANA UNTUK KONFIRMASI (Pengganti alert) -->
+        <div v-if="showModal" class="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
+            <div class="bg-white p-6 rounded-lg shadow-2xl w-full max-w-sm">
+                <h3 class="text-lg font-bold text-red-600 mb-4">{{ modalTitle }}</h3>
+                <p class="mb-6">{{ modalMessage }}</p>
+                <div class="flex justify-end">
+                    <button @click="showModal = false" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 transition">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/stok-app.js"></script>
+</body>
+</html>
